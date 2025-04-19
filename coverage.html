@@ -1,0 +1,331 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>jalali: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/mohsenbakhit/jalali/jalali.go (97.4%)</option>
+				
+				<option value="file1">github.com/mohsenbakhit/jalali/time.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package jalali
+
+import (
+        "time"
+)
+
+func NewJalali(year int, month int, day int, weekday int) *Jalali <span class="cov8" title="1">{
+        return &amp;Jalali{
+                day:     Day(day),
+                weekday: Weekday((weekday + 1) % 7),
+                month:   Month(month),
+                year:    Year(year),
+        }
+}</span>
+
+// ToJalali converts a time.Time object into a Jalali date
+func ToJalali(t time.Time) *Jalali <span class="cov8" title="1">{
+        gYear := t.Year()
+        gMonth := int(t.Month())
+        gDay := t.Day()
+
+        // Determine the Gregorian year in which this Jalali year begins
+        pivotYear := gYear
+        // Farvardin 1 falls on March 21, or March 20 in a leap
+        jNewYearDay := 21
+        isPivotLeap := (pivotYear%4 == 0 &amp;&amp; pivotYear%100 != 0) || (pivotYear%400 == 0)
+        if isPivotLeap </span><span class="cov8" title="1">{
+                jNewYearDay = 20
+        }</span>
+
+        // If we're before that March date, the Jalali year started in the previous Gregorian year
+        <span class="cov8" title="1">if gMonth &lt; 3 || (gMonth == 3 &amp;&amp; gDay &lt; jNewYearDay) </span><span class="cov8" title="1">{
+                pivotYear--
+                isPivotLeap = (pivotYear%4 == 0 &amp;&amp; pivotYear%100 != 0) || (pivotYear%400 == 0)
+                jNewYearDay = 21
+                if isPivotLeap </span><span class="cov8" title="1">{
+                        jNewYearDay = 20
+                }</span>
+        }
+
+        // Now set the Jalali year
+        <span class="cov8" title="1">jYear := pivotYear - 621
+
+        isJalaliLeap := (jYear%4 == 0 &amp;&amp; jYear%100 != 0) || (jYear%400 == 0)
+
+        // Build pivot-year cumulative days for calculating Nowruz
+        pivotGregorianDays := [...]int{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
+        if isPivotLeap </span><span class="cov8" title="1">{
+                for i := 2; i &lt; len(pivotGregorianDays); i++ </span><span class="cov8" title="1">{
+                        pivotGregorianDays[i]++
+                }</span>
+        }
+        <span class="cov8" title="1">newYearDayOfYear := pivotGregorianDays[2] + jNewYearDay
+
+        // Build actual cumulative days for the date's Gregorian year
+        isActualLeap := (gYear%4 == 0 &amp;&amp; gYear%100 != 0) || (gYear%400 == 0)
+        actualGregorianDays := [...]int{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
+        if isActualLeap </span><span class="cov8" title="1">{
+                for i := 2; i &lt; len(actualGregorianDays); i++ </span><span class="cov8" title="1">{
+                        actualGregorianDays[i]++
+                }</span>
+        }
+        <span class="cov8" title="1">dayOfYear := actualGregorianDays[gMonth-1] + gDay
+
+        daysSinceNewYear := dayOfYear - newYearDayOfYear
+        if daysSinceNewYear &lt; 0 </span><span class="cov8" title="1">{
+                daysSinceNewYear += 365 + btoi(isJalaliLeap)
+        }</span>
+
+        <span class="cov8" title="1">jalaliMonths := [...]int{31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29}
+        if isJalaliLeap </span><span class="cov0" title="0">{
+                jalaliMonths[11] = 30
+        }</span>
+
+        <span class="cov8" title="1">jMonth := 1
+        for daysSinceNewYear &gt;= jalaliMonths[jMonth-1] </span><span class="cov8" title="1">{
+                daysSinceNewYear -= jalaliMonths[jMonth-1]
+                jMonth++
+        }</span>
+        <span class="cov8" title="1">jDay := daysSinceNewYear + 1
+
+        return NewJalali(int(jYear), jMonth, jDay, int(t.Weekday()+1))</span>
+
+}
+
+// ToGregorian converts a Jalali date into a time.Time object
+func ToGregorian(jYear int, jMonth int, jDay int, jWeekday int) *time.Time <span class="cov8" title="1">{
+        isJalaliLeap := (jYear%4 == 0 &amp;&amp; jYear%100 != 0) || (jYear%400 == 0)
+
+        gYear := jYear + 621
+        isGregorianLeap := (gYear%4 == 0 &amp;&amp; gYear%100 != 0) || (gYear%400 == 0)
+
+        jNewYearDay := 21
+        if isGregorianLeap </span><span class="cov8" title="1">{
+                jNewYearDay = 20
+        }</span>
+        // Compute the day‑of‑year for Farvardin 1 in the pivot Gregorian year
+        <span class="cov8" title="1">pivotGregorianDays := [...]int{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
+        if isGregorianLeap </span><span class="cov8" title="1">{
+                for i := 2; i &lt; len(pivotGregorianDays); i++ </span><span class="cov8" title="1">{
+                        pivotGregorianDays[i]++
+                }</span>
+        }
+        <span class="cov8" title="1">newYearDayOfYear := pivotGregorianDays[2] + jNewYearDay
+
+        jalaliMonths := [...]int{31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29}
+        if isJalaliLeap </span><span class="cov0" title="0">{
+                jalaliMonths[11] = 30
+        }</span>
+
+        // Calculate days passed in Jalali calendar
+        <span class="cov8" title="1">daysPassed := jDay
+        for i := 0; i &lt; jMonth-1; i++ </span><span class="cov8" title="1">{
+                daysPassed += jalaliMonths[i]
+        }</span>
+
+        // Add days from start of Gregorian year to Jalali new year
+        <span class="cov8" title="1">yearLen := 365 + btoi(isGregorianLeap)
+        gDayOfYear := daysPassed + newYearDayOfYear - 1
+
+        // If we overflow past the end of the Gregorian year
+        if gDayOfYear &gt;= yearLen </span><span class="cov8" title="1">{
+                gDayOfYear -= yearLen
+                gYear++
+                isGregorianLeap = (gYear%4 == 0 &amp;&amp; gYear%100 != 0) || (gYear%400 == 0)
+                // if it lands exactly on the first day, ensure day 1
+                if gDayOfYear == 0 </span><span class="cov8" title="1">{
+                        gDayOfYear = 1
+                }</span>
+        }
+
+        // Find Gregorian month and day
+        <span class="cov8" title="1">gregorianMonths := [...]int{31, 28 + btoi(isGregorianLeap), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+        gMonth := 1
+        for gDayOfYear &gt; gregorianMonths[gMonth-1] </span><span class="cov8" title="1">{
+                gDayOfYear -= gregorianMonths[gMonth-1]
+                gMonth++
+        }</span>
+        <span class="cov8" title="1">gDay := gDayOfYear
+
+        result := time.Date(gYear, time.Month(gMonth), gDay, 0, 0, 0, 0, time.UTC)
+        return &amp;result</span>
+}
+
+func btoi(b bool) int <span class="cov8" title="1">{
+        if b </span><span class="cov8" title="1">{
+                return 1
+        }</span>
+        <span class="cov8" title="1">return 0</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package jalali
+
+// An integer that specifies the day of the month: between 1 and 31
+type Day int
+
+// An integer that specifies the day of the week: shanbe = 1, jomee = 7
+type Weekday int
+
+var weekdays = [...]string{
+        "Shanbe",
+        "Yekshanbe",
+        "Doshanbe",
+        "Seshanbe",
+        "Charshanbe",
+        "Panjshanbe",
+        "Jomee",
+}
+
+// An integer that specifies the month of the year: Farvardin = 1, Esfand = 12
+type Month int
+
+// A string specifying the month of the year
+type MonthString string
+
+var months = [...]string{
+        "Farvardin",
+        "Ordibehesht",
+        "Khordad",
+        "Tir",
+        "Mordad",
+        "Shahrivar",
+        "Mehr",
+        "Aban",
+        "Azar",
+        "Dey",
+        "Bahman",
+        "Esfand",
+}
+
+// An integer that specifies the year
+type Year int
+
+// An object that specifies a Jalali date
+type Jalali struct {
+        day     Day
+        weekday Weekday
+        month   Month
+        year    Year
+}
+
+// Returns the Day of the Jalali date
+func (t *Jalali) Day() int <span class="cov8" title="1">{
+        return int(t.day)
+}</span>
+
+// Returns the Weekday of the Jalali date
+func (t *Jalali) Weekday() string <span class="cov8" title="1">{
+        return weekdays[t.weekday-1]
+}</span>
+
+// Returns the name of the Month of the Jalali date
+func (t *Jalali) MonthString() string <span class="cov8" title="1">{
+        return months[t.month-1]
+}</span>
+
+// Returns the number of the month of the Jalali date
+func (t *Jalali) Month() int <span class="cov8" title="1">{
+        return int(t.month)
+}</span>
+
+// Returns the year of the month of the Farsi Jalali
+func (t *Jalali) Year() int <span class="cov8" title="1">{
+        return int(t.year)
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
